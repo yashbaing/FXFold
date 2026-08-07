@@ -1,0 +1,20 @@
+node_modules
+.next
+out
+dist
+coverage
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+.vercel
+web/.vercel
+
+# Foundry
+contracts/cache
+contracts/out
+contracts/broadcast
+contracts/deployments/*.json
+!contracts/deployments/.gitkeep
+contracts/lib/**/.git
