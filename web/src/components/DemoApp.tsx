@@ -23,14 +23,8 @@ export function DemoApp() {
   const [fillTx, setFillTx] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
-  const before = useMemo(() => {
-    const grossTradeUsd = OBLIGATIONS.reduce((sum, o) => {
-      if (o.invoiceCurrency === "USD") return sum + o.amount;
-      if (o.invoiceCurrency === "EUR") return sum + o.amount * 1.085;
-      return sum + o.amount * 0.272294;
-    }, 0);
-    return { grossTradeUsd, count: OBLIGATIONS.length };
-  }, []);
+  const preview = useMemo(() => runFxFold(OBLIGATIONS, PARTICIPANTS), []);
+  const before = preview.metrics;
 
   const matchedIds = useMemo(() => {
     if (!result) return new Set<string>();
@@ -127,9 +121,10 @@ export function DemoApp() {
                   <Metric label="Gross trade" value={compactUsd(before.grossTradeUsd)} large />
                   <Metric
                     label="Gross FX demand"
-                    value="Pending fold"
-                    hint="Computed after netting exposures"
+                    value={compactUsd(before.grossFxDemandUsd)}
+                    hint="If every SME converted independently"
                     accent="sand"
+                    large
                   />
                 </div>
                 <p className="mt-5 text-sm leading-relaxed text-foam-dim">
