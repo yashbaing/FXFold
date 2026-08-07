@@ -111,22 +111,49 @@ cd contracts && forge script script/DeployLocal.s.sol \
   --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
 ```
 
-## Optional: Vercel + Arc Testnet deploy
+## Deploy to Vercel
 
-Only needed if you want production hosting / on-chain addresses wired into the UI.
+The Next.js app lives in `web/` and is **self-contained** (own `package.json` + lockfile).
+
+### One-click (GitHub)
+
+1. Go to [vercel.com/new](https://vercel.com/new)
+2. Import `yashbaing/FXFold`
+3. Set **Root Directory** to `web` ← required
+4. Framework preset: **Next.js** (auto)
+5. Leave env vars empty for the demo (optional Arc addresses below)
+6. Deploy
+
+### CLI
 
 ```bash
-# Arc Testnet (funded DEPLOYER_PRIVATE_KEY + USDC from faucet.circle.com)
+cd web
+npx vercel          # preview
+npx vercel --prod   # production
+```
+
+When prompted, set the project root to `web` (or run the commands from inside `web/`).
+
+### Optional env vars (Vercel Project → Settings → Environment Variables)
+
+| Name | Required | Notes |
+|------|----------|-------|
+| `NEXT_PUBLIC_OBLIGATION_REGISTRY` | No | Arc contract address after deploy |
+| `NEXT_PUBLIC_CLEARING_ROUND` | No | Arc contract address |
+| `NEXT_PUBLIC_STABLEFX_ADAPTER` | No | Arc contract address |
+| `NEXT_PUBLIC_ATOMIC_SETTLEMENT` | No | Arc contract address |
+
+The demo UI runs fully without these — they only unlock live contract links in the footer.
+
+### Optional: Arc Testnet contracts
+
+```bash
 cd contracts && forge script script/Deploy.s.sol \
   --rpc-url https://rpc.testnet.arc.io \
   --broadcast --private-key $DEPLOYER_PRIVATE_KEY
-
-# Vercel (root directory: web)
-cd web && npx vercel --prod --token $VERCEL_TOKEN
 ```
 
-Then set `NEXT_PUBLIC_OBLIGATION_REGISTRY`, `NEXT_PUBLIC_CLEARING_ROUND`,
-`NEXT_PUBLIC_STABLEFX_ADAPTER`, and `NEXT_PUBLIC_ATOMIC_SETTLEMENT` in the web env.
+Fund the deployer with Arc Testnet USDC from [faucet.circle.com](https://faucet.circle.com).
 
 ## Positioning
 

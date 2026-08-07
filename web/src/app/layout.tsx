@@ -22,6 +22,9 @@ export const metadata: Metadata = {
     title: "FXFold",
     description: "Multicurrency trade compression & settlement for UAE SMEs.",
   },
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,0 +1,5 @@
+README.md
+*.test.ts
+vitest.config.ts
+.env*
+.DS_Store

@@ -1,5 +1,5 @@
 {
-  "name": "web",
+  "name": "fxfold-web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,14 +10,11 @@
     "test:solver": "vitest run src/lib/solver/fold.test.ts"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.101.4",
     "clsx": "^2.1.1",
     "framer-motion": "^13.0.0",
     "next": "16.3.0",
     "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "viem": "^2.55.11",
-    "wagmi": "^3.7.6"
+    "react-dom": "19.2.8"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -28,7 +25,9 @@
     "eslint-config-next": "16.3.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vercel": "^58.8.0",
     "vitest": "^4.1.10"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
