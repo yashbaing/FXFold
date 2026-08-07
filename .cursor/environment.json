@@ -1,0 +1,4 @@
+{
+  "install": "curl -fsSL https://foundry.paradigm.xyz | bash\nexport PATH=\"$HOME/.foundry/bin:$PATH\"\nfoundryup\nnpm install\ncd contracts && forge build\ncd ../web && npm run build",
+  "start": "export PATH=\"$HOME/.foundry/bin:$PATH\"\nnpm run dev -- --hostname 0.0.0.0 --port 3000"
+}

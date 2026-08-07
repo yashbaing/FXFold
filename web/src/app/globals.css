@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #07111f;
+  --ink-elevated: #0d1b2e;
+  --gulf: #0f766e;
+  --gulf-bright: #2dd4bf;
+  --gulf-deep: #115e59;
+  --sand: #d4a574;
+  --sand-bright: #f0d2a8;
+  --foam: #e8eef6;
+  --foam-dim: #9aafc4;
+  --coral: #e86a5c;
+  --line: rgba(232, 238, 246, 0.12);
+  --glow: rgba(45, 212, 191, 0.18);
+
+  --background: var(--ink);
+  --foreground: var(--foam);
+  --font-display: var(--font-syne), ui-sans-serif, sans-serif;
+  --font-body: var(--font-manrope), ui-sans-serif, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-ink-elevated: var(--ink-elevated);
+  --color-gulf: var(--gulf);
+  --color-gulf-bright: var(--gulf-bright);
+  --color-sand: var(--sand);
+  --color-sand-bright: var(--sand-bright);
+  --color-foam: var(--foam);
+  --color-foam-dim: var(--foam-dim);
+  --color-coral: var(--coral);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--foam);
+  background: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(45, 212, 191, 0.35);
+  color: white;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.atmosphere {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(45, 212, 191, 0.16), transparent 55%),
+    radial-gradient(900px 500px at 90% 10%, rgba(212, 165, 116, 0.14), transparent 50%),
+    radial-gradient(800px 700px at 50% 100%, rgba(15, 118, 110, 0.2), transparent 55%),
+    linear-gradient(180deg, #07111f 0%, #0a1628 45%, #07111f 100%);
+}
+
+.route-grid {
+  background-image:
+    linear-gradient(rgba(232, 238, 246, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 238, 246, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+}
+
+.noise {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.metric-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.fold-pulse {
+  animation: fold-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes fold-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 18px rgba(45, 212, 191, 0);
+  }
+}
+
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.edge-flow {
+  stroke-dasharray: 6 10;
+  animation: dash-flow 1.2s linear infinite;
+}
