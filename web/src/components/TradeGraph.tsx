@@ -24,9 +24,9 @@ const LAYOUT: Record<string, { x: number; y: number }> = {
 };
 
 function currencyColor(ccy: string): string {
-  if (ccy === "EUR" || ccy === "EURC") return "#fbbf24";
-  if (ccy === "AED") return "#2dd4bf";
-  return "#7dd3fc";
+  if (ccy === "EUR" || ccy === "EURC") return "#C9A227";
+  if (ccy === "AED") return "#1A4A38";
+  return "#3A7A62";
 }
 
 export function TradeGraph({ participants, obligations, phase, matchedObligationIds }: Props) {
@@ -39,15 +39,20 @@ export function TradeGraph({ participants, obligations, phase, matchedObligation
     [participants],
   );
 
-  const folding = phase === "folding" || phase === "folded" || phase === "fx" || phase === "settle" || phase === "done";
+  const folding =
+    phase === "folding" ||
+    phase === "folded" ||
+    phase === "fx" ||
+    phase === "settle" ||
+    phase === "done";
 
   return (
-    <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl border border-white/10 bg-ink-elevated/70">
-      <div className="route-grid absolute inset-0 opacity-70" />
+    <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl border border-forest/15 bg-parchment shadow-[0_12px_40px_rgba(14,52,40,0.06)]">
+      <div className="geom-pattern absolute inset-0 opacity-60" />
       <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
         <defs>
           <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-            <path d="M0,0 L6,3 L0,6 Z" fill="rgba(232,238,246,0.35)" />
+            <path d="M0,0 L6,3 L0,6 Z" fill="rgba(14,52,40,0.35)" />
           </marker>
         </defs>
         {obligations.map((o, i) => {
@@ -86,14 +91,14 @@ export function TradeGraph({ participants, obligations, phase, matchedObligation
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: "spring", stiffness: 200, damping: 18 }}
-              style={{ filter: `drop-shadow(0 0 6px ${n.color}88)` }}
+              style={{ filter: `drop-shadow(0 1px 2px rgba(14,52,40,0.25))` }}
             />
             <text
               x={n.x}
               y={n.y + 7.2}
               textAnchor="middle"
               fontSize="2.4"
-              fill="rgba(232,238,246,0.85)"
+              fill="rgba(28,28,28,0.8)"
               style={{ fontFamily: "var(--font-body)" }}
             >
               {n.shortName}
@@ -102,18 +107,18 @@ export function TradeGraph({ participants, obligations, phase, matchedObligation
         ))}
       </svg>
 
-      <div className="absolute bottom-3 left-3 flex flex-wrap gap-3 text-[11px] text-foam-dim">
-        <LegendSwatch color="#7dd3fc" label="USD" />
-        <LegendSwatch color="#2dd4bf" label="AED" />
-        <LegendSwatch color="#fbbf24" label="EUR" />
-        <span className="opacity-70">
+      <div className="absolute bottom-3 left-3 flex flex-wrap gap-3 text-[11px] text-muted">
+        <LegendSwatch color="#3A7A62" label="USD" />
+        <LegendSwatch color="#1A4A38" label="AED" />
+        <LegendSwatch color="#C9A227" label="EUR" />
+        <span className="opacity-80">
           {obligations.length} invoices · {participants.length} SMEs
         </span>
       </div>
 
       {phase === "folding" && (
-        <div className="absolute inset-0 flex items-center justify-center bg-ink/30 backdrop-blur-[1px]">
-          <div className="font-display text-3xl font-bold tracking-[0.3em] text-gulf-bright">
+        <div className="absolute inset-0 flex items-center justify-center bg-cream/50 backdrop-blur-[1px]">
+          <div className="font-display text-3xl font-bold tracking-[0.3em] text-forest">
             FOLDING
           </div>
         </div>

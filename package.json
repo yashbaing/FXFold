@@ -1,14 +1,16 @@
 {
   "name": "fxfold",
   "private": true,
-  "workspaces": ["web"],
   "scripts": {
-    "dev": "npm run dev --workspace=web",
-    "build": "npm run build --workspace=web",
-    "lint": "npm run lint --workspace=web",
-    "test:solver": "npm run test:solver --workspace=web",
+    "dev": "npm run dev --prefix web",
+    "build": "npm run build --prefix web",
+    "lint": "npm run lint --prefix web",
+    "test:solver": "npm run test:solver --prefix web",
     "contracts:build": "cd contracts && forge build",
     "contracts:test": "cd contracts && forge test",
     "contracts:deploy": "cd contracts && forge script script/Deploy.s.sol --rpc-url $ARC_RPC_URL --broadcast --private-key $DEPLOYER_PRIVATE_KEY"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

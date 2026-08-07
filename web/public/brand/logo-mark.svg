@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" role="img" aria-label="FXFold mark">
+  <defs>
+    <linearGradient id="goldFold" x1="40" y1="20" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8C872"/>
+      <stop offset="45%" stop-color="#C9A227"/>
+      <stop offset="100%" stop-color="#8F6F12"/>
+    </linearGradient>
+    <linearGradient id="forestF" x1="40" y1="20" x2="120" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1F5A42"/>
+      <stop offset="100%" stop-color="#0E3428"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0E3428" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <!-- Green F -->
+  <path filter="url(#soft)" fill="url(#forestF)" d="M48 28h78v22H74v36h44v20H74v58H48V28z"/>
+  <!-- Gold folded X ribbon weaving over/under F stem -->
+  <path filter="url(#soft)" fill="url(#goldFold)" d="M118 34l34-14 30 28-40 42 40 42-30 28-34-14 28-36-28-36 28-36z"/>
+  <path fill="#A8841A" opacity="0.35" d="M118 98l28-36 18 16-28 36-18-16z"/>
+  <path fill="#F0D789" opacity="0.45" d="M146 62l22-8 8 10-18 22-12-24z"/>
+</svg>

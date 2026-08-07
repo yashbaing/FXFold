@@ -6,27 +6,27 @@ export function Metric({
   label,
   value,
   hint,
-  accent = "foam",
+  accent = "charcoal",
   large = false,
 }: {
   label: string;
   value: string;
   hint?: string;
-  accent?: "foam" | "gulf" | "sand" | "coral";
+  accent?: "charcoal" | "forest" | "gold" | "coral";
   large?: boolean;
 }) {
   const color =
-    accent === "gulf"
-      ? "text-gulf-bright"
-      : accent === "sand"
-        ? "text-sand-bright"
+    accent === "forest"
+      ? "text-forest"
+      : accent === "gold"
+        ? "text-gold-deep"
         : accent === "coral"
           ? "text-coral"
-          : "text-foam";
+          : "text-charcoal";
 
   return (
     <div className="min-w-0">
-      <div className="mb-1 text-[11px] uppercase tracking-[0.18em] text-foam-dim">{label}</div>
+      <div className="mb-1 text-[11px] uppercase tracking-[0.18em] text-muted">{label}</div>
       <motion.div
         key={value}
         initial={{ opacity: 0, y: 8 }}
@@ -36,7 +36,7 @@ export function Metric({
       >
         {value}
       </motion.div>
-      {hint ? <div className="mt-1 text-xs text-foam-dim">{hint}</div> : null}
+      {hint ? <div className="mt-1 text-xs text-muted">{hint}</div> : null}
     </div>
   );
 }
