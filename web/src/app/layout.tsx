@@ -1,32 +1,32 @@
 import type { Metadata } from "next";
-import { Manrope, Syne } from "next/font/google";
+import { Figtree, Outfit } from "next/font/google";
 import "./globals.css";
 
-const syne = Syne({
-  variable: "--font-syne",
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
-const manrope = Manrope({
-  variable: "--font-manrope",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "FXFold — Multicurrency Trade Compression for UAE SMEs",
+  title: "FXFold — Multicurrency Trade Compression & Settlement",
   description:
     "Net SME trade obligations across currencies, match opposing FX demand internally, and settle only the residual liquidity and FX gap on Arc.",
   openGraph: {
     title: "FXFold",
-    description: "Net first. FX the rest. Settle once.",
+    description: "Multicurrency trade compression & settlement for UAE SMEs.",
   },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${syne.variable} ${manrope.variable} h-full`}>
+    <html lang="en" className={`${outfit.variable} ${figtree.variable} h-full`}>
       <body className="atmosphere relative min-h-full flex flex-col font-sans antialiased">
         <div className="noise" aria-hidden />
         {children}
