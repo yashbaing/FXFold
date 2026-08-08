@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   useAccount,
   useConnect,
@@ -33,6 +34,7 @@ import {
   toOnChainSigned,
 } from "@/lib/arc/encoding";
 import { loadChainObligations, type ChainObligation } from "@/lib/arc/loadObligations";
+import { loadRoundSnapshot, type RoundSnapshot } from "@/lib/arc/loadRound";
 import { compactUsd, formatMultiplier, formatPct, formatUsd } from "@/lib/format";
 import { runFxFold } from "@/lib/solver/fold";
 import type { Participant, SolverResult } from "@/lib/solver/types";
@@ -50,6 +52,7 @@ const STEPS: { id: Step; label: string; hint: string }[] = [
 ];
 
 export function LiveApp() {
+  const searchParams = useSearchParams();
   const { address, isConnected, chainId } = useAccount();
   const { connect, connectors, isPending: connecting } = useConnect();
   const injectedConnector = connectors.find((c) => c.type === "injected") ?? connectors[0];
@@ -69,11 +72,14 @@ export function LiveApp() {
   const [pendingHash, setPendingHash] = useState<Hex | null>(null);
   const [result, setResult] = useState<SolverResult | null>(null);
   const [roundId, setRoundId] = useState<number | null>(null);
+  const [roundSnap, setRoundSnap] = useState<RoundSnapshot | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [approvals, setApprovals] = useState<Record<string, boolean>>({});
   const [fullyApproved, setFullyApproved] = useState(false);
   const [myUsdcDeposit, setMyUsdcDeposit] = useState(0);
   const [filterMine, setFilterMine] = useState(false);
+  const [inviteText, setInviteText] = useState<string | null>(null);
+  const [bootedFromUrl, setBootedFromUrl] = useState(false);
 
   const { isLoading: txPending, isSuccess: txSuccess } = useWaitForTransactionReceipt({
     hash: pendingHash ?? undefined,
@@ -107,11 +113,38 @@ export function LiveApp() {
   }, [refresh, txSuccess]);
 
   useEffect(() => {
+    if (bootedFromUrl) return;
+    const stepParam = searchParams.get("step") as Step | null;
+    const roundParam = searchParams.get("round");
+    const validStep = STEPS.some((s) => s.id === stepParam);
+
+    async function boot() {
+      if (roundParam && Number(roundParam) > 0) {
+        const snap = await loadRoundSnapshot(Number(roundParam));
+        if (snap) {
+          setRoundId(snap.roundId);
+          setRoundSnap(snap);
+          setApprovals(snap.approvals);
+          setFullyApproved(snap.fullyApproved);
+          setStep("settle");
+          setBootedFromUrl(true);
+          return;
+        }
+      }
+      if (validStep && stepParam) {
+        setStep(stepParam);
+        setBootedFromUrl(true);
+      }
+    }
+    void boot();
+  }, [searchParams, bootedFromUrl]);
+
+  useEffect(() => {
     if (!isConnected) {
-      setStep("fund");
+      if (!bootedFromUrl) setStep("fund");
       return;
     }
-    if (step === "fund") setStep("invoices");
+    if (step === "fund" && !bootedFromUrl) setStep("invoices");
   }, [isConnected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mine = useMemo(() => {
@@ -144,53 +177,31 @@ export function LiveApp() {
   }, [obligations, me]);
 
   const myPosition = useMemo(() => {
-    if (!result || !me) return null;
-    return (
-      result.netPositions.find((p) => {
+    if (me && result) {
+      const fromSolver = result.netPositions.find((p) => {
         const part = participants.find((x) => x.id === p.participantId);
         return p.participantId === me || part?.address.toLowerCase() === me;
-      }) ?? null
-    );
-  }, [result, me, participants]);
+      });
+      if (fromSolver) return fromSolver;
+    }
+    if (me && roundSnap) {
+      const pos = roundSnap.positions.find((p) => p.participant.toLowerCase() === me);
+      if (pos) return { participantId: me, usdc: pos.usdc, eurc: pos.eurc };
+    }
+    return null;
+  }, [result, me, participants, roundSnap]);
 
   const refreshRoundState = useCallback(async () => {
-    if (!roundId || !publicClient || !result) return;
-    const parts = result.netPositions
-      .map((p) => participants.find((x) => x.id === p.participantId)?.address)
-      .filter(Boolean) as Address[];
-
-    const map: Record<string, boolean> = {};
-    await Promise.all(
-      parts.map(async (addr) => {
-        const ok = await publicClient.readContract({
-          address: DEPLOYED.clearingRound,
-          abi: clearingRoundAbi,
-          functionName: "approved",
-          args: [BigInt(roundId), addr],
-        });
-        map[addr.toLowerCase()] = Boolean(ok);
-      }),
-    );
-    setApprovals(map);
-
-    const fully = await publicClient.readContract({
-      address: DEPLOYED.clearingRound,
-      abi: clearingRoundAbi,
-      functionName: "isFullyApproved",
-      args: [BigInt(roundId)],
-    });
-    setFullyApproved(Boolean(fully));
-
+    if (!roundId) return;
+    const snap = await loadRoundSnapshot(roundId);
+    if (!snap) return;
+    setRoundSnap(snap);
+    setApprovals(snap.approvals);
+    setFullyApproved(snap.fullyApproved);
     if (address) {
-      const deposited = await publicClient.readContract({
-        address: DEPLOYED.atomicSettlement,
-        abi: atomicSettlementAbi,
-        functionName: "usdcDeposits",
-        args: [BigInt(roundId), address],
-      });
-      setMyUsdcDeposit(Number(deposited) / 1e6);
+      setMyUsdcDeposit(snap.usdcDeposits[address.toLowerCase()] ?? 0);
     }
-  }, [roundId, publicClient, result, participants, address]);
+  }, [roundId, address]);
 
   useEffect(() => {
     void refreshRoundState();
@@ -345,9 +356,17 @@ export function LiveApp() {
         ],
         chainId: arcTestnet.id,
       });
-      setRoundId(Number(nextBefore));
+      const id = Number(nextBefore);
+      setRoundId(id);
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("step", "settle");
+        url.searchParams.set("round", String(id));
+        window.history.replaceState({}, "", url.toString());
+      }
       return hash;
     });
+    await refreshRoundState();
   }
 
   async function onApproveRound() {
@@ -552,6 +571,20 @@ export function LiveApp() {
         />
       )}
 
+      {inviteText && (
+        <div className="rounded-lg border border-forest/20 bg-forest/5 px-4 py-3 text-sm">
+          <div className="font-semibold text-forest">Share with counterparty</div>
+          <pre className="mt-2 whitespace-pre-wrap font-mono text-xs text-charcoal">{inviteText}</pre>
+          <button
+            type="button"
+            className="mt-2 rounded-md bg-forest px-3 py-1.5 text-xs font-semibold text-cream"
+            onClick={() => void navigator.clipboard.writeText(inviteText)}
+          >
+            Copy invite
+          </button>
+        </div>
+      )}
+
       {step === "invoices" && (
         <InvoicesStep
           address={address}
@@ -588,6 +621,16 @@ export function LiveApp() {
                 chainId: arcTestnet.id,
               }),
             );
+            const origin = typeof window !== "undefined" ? window.location.origin : "";
+            setInviteText(
+              [
+                `FXFold obligation on Arc Testnet`,
+                `Amount: ${form.amount} ${form.invoiceCurrency} → ${form.settlementCurrency}`,
+                `Counterparty: connect wallet and open ${origin}/app?step=invoices`,
+                `Accept the pending invoice, then both parties Fold → Settle.`,
+                `Registry: ${DEPLOYED.obligationRegistry}`,
+              ].join("\n"),
+            );
           }}
           onGoFold={() => {
             selectAllFoldable();
@@ -616,6 +659,7 @@ export function LiveApp() {
       {step === "settle" && (
         <SettleStep
           result={result}
+          roundSnap={roundSnap}
           roundId={roundId}
           busy={busy || !isConnected}
           address={address}
@@ -631,6 +675,23 @@ export function LiveApp() {
           onApproveEurc={() => void onApproveEurc()}
           onSettle={() => void onSettle()}
           onBackFold={() => setStep("fold")}
+          onLoadRound={async (id) => {
+            const snap = await loadRoundSnapshot(id);
+            if (!snap) {
+              setError(`Round #${id} not found on Arc`);
+              return;
+            }
+            setRoundId(id);
+            setRoundSnap(snap);
+            setApprovals(snap.approvals);
+            setFullyApproved(snap.fullyApproved);
+            if (typeof window !== "undefined") {
+              const url = new URL(window.location.href);
+              url.searchParams.set("step", "settle");
+              url.searchParams.set("round", String(id));
+              window.history.replaceState({}, "", url.toString());
+            }
+          }}
         />
       )}
 
@@ -1050,6 +1111,7 @@ function FoldStep({
 
 function SettleStep({
   result,
+  roundSnap,
   roundId,
   busy,
   address,
@@ -1065,8 +1127,10 @@ function SettleStep({
   onApproveEurc,
   onSettle,
   onBackFold,
+  onLoadRound,
 }: {
   result: SolverResult | null;
+  roundSnap: RoundSnapshot | null;
   roundId: number | null;
   busy: boolean;
   address?: Address;
@@ -1082,41 +1146,88 @@ function SettleStep({
   onApproveEurc: () => void;
   onSettle: () => void;
   onBackFold: () => void;
+  onLoadRound: (id: number) => Promise<void>;
 }) {
-  if (!result) {
+  const [roundInput, setRoundInput] = useState(roundId ? String(roundId) : "");
+
+  if (!result && !roundSnap) {
     return (
-      <div className="rounded-2xl border border-forest/12 bg-parchment p-6 text-muted">
-        Run <button type="button" onClick={onBackFold} className="text-forest underline">FOLD</button>{" "}
-        first with your selected invoices.
+      <div className="rounded-2xl border border-forest/12 bg-parchment p-6">
+        <p className="text-muted">
+          Run{" "}
+          <button type="button" onClick={onBackFold} className="text-forest underline">
+            FOLD
+          </button>{" "}
+          first, or resume an existing clearing round.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <input
+            className="rounded-md border border-forest/15 bg-cream px-3 py-2 font-mono text-sm"
+            placeholder="Round id"
+            value={roundInput}
+            onChange={(e) => setRoundInput(e.target.value)}
+          />
+          <button
+            type="button"
+            disabled={busy || !Number(roundInput)}
+            onClick={() => void onLoadRound(Number(roundInput))}
+            className="rounded-md bg-forest px-4 py-2 text-sm font-semibold text-cream disabled:opacity-40"
+          >
+            Load round
+          </button>
+        </div>
       </div>
     );
   }
 
-  const m = result.metrics;
+  const m = result?.metrics;
   const oweUsdc = myPosition && myPosition.usdc < -1e-9 ? -myPosition.usdc : 0;
   const oweEurc = myPosition && myPosition.eurc < -1e-9 ? -myPosition.eurc : 0;
   const recvUsdc = myPosition && myPosition.usdc > 1e-9 ? myPosition.usdc : 0;
   const recvEurc = myPosition && myPosition.eurc > 1e-9 ? myPosition.eurc : 0;
   const usdcReady = oweUsdc === 0 || myUsdcDeposit + 1e-9 >= oweUsdc;
 
+  const approvalRows =
+    roundSnap?.participants.map((addr) => ({
+      address: addr,
+      ok: approvals[addr.toLowerCase()] ?? false,
+    })) ??
+    result?.netPositions
+      .map((p) => {
+        const part = participants.find((x) => x.id === p.participantId);
+        if (!part) return null;
+        return { address: part.address as Address, ok: approvals[part.address.toLowerCase()] ?? false };
+      })
+      .filter(Boolean) ??
+    [];
+
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="rounded-2xl border border-forest/12 bg-parchment p-6">
-        <div className="grid grid-cols-2 gap-4">
-          <Metric label="External liquidity" value={compactUsd(m.externalLiquidityUsd)} accent="forest" large />
-          <Metric label="External FX" value={compactUsd(m.externalFxUsd)} accent="gold" large />
-          <Metric label="Liquidity compression" value={formatPct(m.liquidityCompression)} />
-          <Metric label="FX compression" value={formatPct(m.fxCompression)} accent="gold" />
-        </div>
-        <div className="mt-5 rounded-xl border border-forest/20 bg-forest/5 px-4 py-4">
-          <div className="text-[11px] uppercase tracking-[0.18em] text-forest">Trade multiplier</div>
-          <div className="metric-value font-display text-5xl font-bold text-forest">
-            {formatMultiplier(m.tradeMultiplier)}
+        {m ? (
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              <Metric label="External liquidity" value={compactUsd(m.externalLiquidityUsd)} accent="forest" large />
+              <Metric label="External FX" value={compactUsd(m.externalFxUsd)} accent="gold" large />
+              <Metric label="Liquidity compression" value={formatPct(m.liquidityCompression)} />
+              <Metric label="FX compression" value={formatPct(m.fxCompression)} accent="gold" />
+            </div>
+            <div className="mt-5 rounded-xl border border-forest/20 bg-forest/5 px-4 py-4">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-forest">Trade multiplier</div>
+              <div className="metric-value font-display text-5xl font-bold text-forest">
+                {formatMultiplier(m.tradeMultiplier)}
+              </div>
+              <div className="mt-1 text-sm text-muted">
+                {formatUsd(m.grossTradeUsd, 0)} cleared / {formatUsd(m.externalLiquidityUsd, 0)} liquidity
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="rounded-xl border border-forest/15 bg-cream px-4 py-4 text-sm text-muted">
+            Resumed clearing round #{roundId} from Arc. Solver metrics unavailable after refresh —
+            deposits and approvals still work from on-chain state.
           </div>
-          <div className="mt-1 text-sm text-muted">
-            {formatUsd(m.grossTradeUsd, 0)} cleared / {formatUsd(m.externalLiquidityUsd, 0)} liquidity
-          </div>
-        </div>
+        )}
 
         <div className="mt-5 rounded-xl border border-forest/10 bg-cream px-4 py-3 text-sm">
           <div className="text-[11px] uppercase tracking-[0.16em] text-muted">Your net position</div>
@@ -1166,36 +1277,43 @@ function SettleStep({
           <p className="mt-3 text-sm text-forest">
             Clearing round #{roundId}
             {fullyApproved ? " · fully approved" : " · awaiting approvals"}
+            <button
+              type="button"
+              className="ml-2 text-xs underline"
+              onClick={() => {
+                const url = `${window.location.origin}/app?step=settle&round=${roundId}`;
+                void navigator.clipboard.writeText(url);
+              }}
+            >
+              Copy round link
+            </button>
           </p>
         )}
 
-        {roundId != null && participants.length > 0 && (
+        {roundId != null && approvalRows.length > 0 && (
           <ul className="mt-3 space-y-1 text-xs">
-            {result.netPositions.map((p) => {
-              const part = participants.find((x) => x.id === p.participantId);
-              if (!part) return null;
-              const ok = approvals[part.address.toLowerCase()];
-              return (
-                <li key={p.participantId} className="flex items-center justify-between gap-2">
+            {approvalRows.map((row) =>
+              row ? (
+                <li key={row.address} className="flex items-center justify-between gap-2">
                   <a
-                    href={explorerAddress(part.address)}
+                    href={explorerAddress(row.address)}
                     target="_blank"
                     rel="noreferrer"
                     className="font-mono text-forest underline"
                   >
-                    {shortAddr(part.address)}
+                    {shortAddr(row.address)}
                   </a>
-                  <span className={ok ? "text-forest" : "text-muted"}>
-                    {ok ? "Approved" : "Pending"}
+                  <span className={row.ok ? "text-forest" : "text-muted"}>
+                    {row.ok ? "Approved" : "Pending"}
                   </span>
                 </li>
-              );
-            })}
+              ) : null,
+            )}
           </ul>
         )}
 
         <div className="mt-5 flex flex-col gap-2">
-          {roundId == null && (
+          {roundId == null && result && (
             <button
               type="button"
               disabled={busy}
@@ -1252,9 +1370,9 @@ function SettleStep({
         </div>
 
         <p className="mt-4 text-xs text-muted">
-          Multi-wallet: open this page in another browser profile (or switch account), connect each
-          participant, approve, and deposit what they owe. Arc USDC uses native deposit — not
-          ERC-20 approve.
+          Multi-wallet: share the round link, switch accounts (or another browser), connect each
+          participant, approve, and deposit what they owe. Arc USDC uses native deposit — not ERC-20
+          approve.
         </p>
       </div>
     </div>

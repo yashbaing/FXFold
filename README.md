@@ -16,7 +16,31 @@ UAE companies often owe money and are owed money at the same time — across AED
 **Cycles** asks how little cash can settle the network.  
 **FXFold** asks how little cash **and FX** can settle the network.
 
-## Demo metrics (live solver)
+## Live app (real wallets, your values)
+
+Open **`/app`** — not the pitch demo. Flow:
+
+1. **Fund** — connect MetaMask on Arc Testnet (`5042002`), get USDC/EURC from [Circle faucet](https://faucet.circle.com)
+2. **Invoices** — create an obligation with your amount, currency, and counterparty `0x` address; they accept on-chain
+3. **Fold** — select which accepted invoices to compress with the FXFold solver
+4. **Settle** — propose clearing round → each wallet approves → USDC payers `depositUsdc` → EURC payers approve → settle
+
+Share ` /app?step=settle&round=<id> ` so other parties can resume the same round.
+
+Pitch walkthrough (seeded 8-SME story) stays at **`/demo`**.
+
+### Deployed Arc Testnet contracts
+
+| Contract | Address |
+|----------|---------|
+| ObligationRegistry | `0xfEEB09bc3b20AC96B77E98604227b2Fe6e8f693e` |
+| ClearingRound | `0x8f42A21CaFFAFe13100D1b6EAE0472129159c94C` |
+| StableFXAdapter | `0x900717256f125B8869855E1B8B37D5595aE2102e` |
+| AtomicSettlement | `0x75AC6F76B359A7Ad0D050d1f38D958363db5BA2c` |
+
+> Arc native USDC cannot be pulled via `transferFrom` from a contract. Net USDC payers deposit with native `msg.value` via `depositUsdc`. EURC still uses allowance.
+
+## Demo metrics (pitch solver)
 
 The `/demo` experience runs the real TypeScript optimization engine on a calibrated 8-SME / 31-invoice UAE trade graph and surfaces:
 
@@ -143,7 +167,7 @@ When prompted, set the project root to `web` (or run the commands from inside `w
 | `NEXT_PUBLIC_STABLEFX_ADAPTER` | No | Arc contract address |
 | `NEXT_PUBLIC_ATOMIC_SETTLEMENT` | No | Arc contract address |
 
-The demo UI runs fully without these — they only unlock live contract links in the footer.
+Fallbacks are hardcoded to the live Arc deployments above. Override only if you redeploy.
 
 ### Optional: Arc Testnet contracts
 
