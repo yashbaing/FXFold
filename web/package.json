@@ -10,8 +10,10 @@
     "test:solver": "vitest run src/lib/solver/fold.test.ts"
   },
   "dependencies": {
+    "@metamask/connect-evm": "^2.1.1",
     "@tanstack/react-query": "^5.101.4",
     "@wagmi/core": "^3.6.4",
+    "@walletconnect/ethereum-provider": "^2.23.10",
     "clsx": "^2.1.1",
     "framer-motion": "^13.0.0",
     "next": "16.3.0",

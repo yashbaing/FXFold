@@ -18,14 +18,16 @@ UAE companies often owe money and are owed money at the same time — across AED
 
 ## Live app (real wallets, your values)
 
-Open **`/app`** — not the pitch demo. Flow:
+Open **`/app`** — not the pitch demo. Connect wallet (MetaMask / browser / WalletConnect), then:
 
-1. **Fund** — connect MetaMask on Arc Testnet (`5042002`), get USDC/EURC from [Circle faucet](https://faucet.circle.com)
+1. **Fund** — add Arc Testnet (`5042002`) in-wallet, get USDC/EURC from [Circle faucet](https://faucet.circle.com)
 2. **Invoices** — create an obligation with your amount, currency, and counterparty `0x` address; they accept on-chain
 3. **Fold** — select which accepted invoices to compress with the FXFold solver
 4. **Settle** — propose clearing round → each wallet approves → USDC payers `depositUsdc` → EURC payers approve → settle
 
-Share ` /app?step=settle&round=<id> ` so other parties can resume the same round.
+Share `/app?step=settle&round=<id>` so other parties can resume the same round.
+
+Optional env for mobile QR connect: `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (from [Reown Cloud](https://dashboard.reown.com)).
 
 Pitch walkthrough (seeded 8-SME story) stays at **`/demo`**.
 

@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   useAccount,
-  useConnect,
-  useDisconnect,
   useSwitchChain,
   useWriteContract,
   useWaitForTransactionReceipt,
@@ -38,6 +36,7 @@ import { loadRoundSnapshot, type RoundSnapshot } from "@/lib/arc/loadRound";
 import { compactUsd, formatMultiplier, formatPct, formatUsd } from "@/lib/format";
 import { runFxFold } from "@/lib/solver/fold";
 import type { Participant, SolverResult } from "@/lib/solver/types";
+import { ConnectWalletButton } from "./ConnectWallet";
 import { Metric } from "./Metric";
 import { TradeGraph } from "./TradeGraph";
 
@@ -54,9 +53,6 @@ const STEPS: { id: Step; label: string; hint: string }[] = [
 export function LiveApp() {
   const searchParams = useSearchParams();
   const { address, isConnected, chainId } = useAccount();
-  const { connect, connectors, isPending: connecting } = useConnect();
-  const injectedConnector = connectors.find((c) => c.type === "injected") ?? connectors[0];
-  const { disconnect } = useDisconnect();
   const { switchChainAsync } = useSwitchChain();
   const publicClient = usePublicClient({ chainId: arcTestnet.id });
   const { writeContractAsync } = useWriteContract();
@@ -468,19 +464,24 @@ export function LiveApp() {
             Your wallets. Your invoice amounts. Real Arc Testnet settlement — not a seeded demo.
           </p>
         </div>
-        <WalletBar
-          isConnected={isConnected}
-          address={address}
-          connecting={connecting}
-          wrongChain={wrongChain}
-          canConnect={Boolean(injectedConnector)}
-          onConnect={() =>
-            injectedConnector && connect({ connector: injectedConnector, chainId: arcTestnet.id })
-          }
-          onDisconnect={() => disconnect()}
-          onSwitch={() => void switchChainAsync({ chainId: arcTestnet.id })}
-        />
+        <ConnectWalletButton />
       </header>
+
+      {!isConnected && (
+        <div className="rounded-2xl border border-forest/15 bg-parchment px-5 py-6">
+          <h2 className="font-display text-xl font-semibold text-forest">
+            Connect a wallet to use FXFold on Arc
+          </h2>
+          <p className="mt-2 max-w-xl text-sm text-muted">
+            Every step — create invoices, accept, fold, deposit, and settle — runs from your connected
+            wallet on Arc Testnet. MetaMask, browser wallets, and WalletConnect (when configured) are
+            supported.
+          </p>
+          <div className="mt-4">
+            <ConnectWalletButton label="Connect wallet to start" />
+          </div>
+        </div>
+      )}
 
       <nav className="grid gap-2 sm:grid-cols-4">
         {STEPS.map((s) => {
@@ -561,11 +562,6 @@ export function LiveApp() {
       {step === "fund" && (
         <FundStep
           isConnected={isConnected}
-          connecting={connecting}
-          canConnect={Boolean(injectedConnector)}
-          onConnect={() =>
-            injectedConnector && connect({ connector: injectedConnector, chainId: arcTestnet.id })
-          }
           balances={balances}
           onContinue={() => setStep("invoices")}
         />
@@ -700,58 +696,6 @@ export function LiveApp() {
   );
 }
 
-function WalletBar(props: {
-  isConnected: boolean;
-  address?: Address;
-  connecting: boolean;
-  wrongChain: boolean;
-  canConnect: boolean;
-  onConnect: () => void;
-  onDisconnect: () => void;
-  onSwitch: () => void;
-}) {
-  if (!props.isConnected) {
-    return (
-      <button
-        type="button"
-        disabled={props.connecting || !props.canConnect}
-        onClick={props.onConnect}
-        className="rounded-md bg-forest px-4 py-2.5 text-sm font-semibold text-cream disabled:opacity-40"
-      >
-        {props.connecting ? "Connecting…" : "Connect wallet"}
-      </button>
-    );
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {props.wrongChain && (
-        <button
-          type="button"
-          onClick={props.onSwitch}
-          className="rounded-md bg-gold px-3 py-2 text-sm font-semibold text-charcoal"
-        >
-          Switch to Arc Testnet
-        </button>
-      )}
-      <a
-        href={explorerAddress(props.address!)}
-        target="_blank"
-        rel="noreferrer"
-        className="rounded-md border border-forest/15 bg-parchment px-3 py-2 font-mono text-xs text-forest"
-      >
-        {shortAddr(props.address!)}
-      </a>
-      <button
-        type="button"
-        onClick={props.onDisconnect}
-        className="rounded-md border border-forest/15 px-3 py-2 text-xs text-muted"
-      >
-        Disconnect
-      </button>
-    </div>
-  );
-}
-
 function BalanceStrip({
   balances,
   address,
@@ -798,16 +742,10 @@ function BalanceStrip({
 
 function FundStep({
   isConnected,
-  connecting,
-  canConnect,
-  onConnect,
   balances,
   onContinue,
 }: {
   isConnected: boolean;
-  connecting: boolean;
-  canConnect: boolean;
-  onConnect: () => void;
   balances: WalletBalances | null;
   onContinue: () => void;
 }) {
@@ -816,7 +754,8 @@ function FundStep({
       <div className="rounded-2xl border border-forest/12 bg-parchment p-6">
         <h2 className="font-display text-xl font-semibold text-forest">Connect & fund</h2>
         <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm text-muted">
-          <li>Connect MetaMask (or any injected wallet) on Arc Testnet (chain 5042002).</li>
+          <li>Connect MetaMask, browser wallet, or WalletConnect on Arc Testnet (chain 5042002).</li>
+          <li>Use “Add Arc Testnet to wallet” if the network is missing.</li>
           <li>
             Get test USDC &amp; EURC from the{" "}
             <a href={CIRCLE_FAUCET_URL} target="_blank" rel="noreferrer" className="text-forest underline">
@@ -824,18 +763,11 @@ function FundStep({
             </a>
             .
           </li>
-          <li>Continue to create invoices with your own amounts and counterparties.</li>
+          <li>Create invoices, fold, and settle — all from the connected wallet.</li>
         </ol>
         <div className="mt-6 flex flex-wrap gap-2">
           {!isConnected ? (
-            <button
-              type="button"
-              disabled={connecting || !canConnect}
-              onClick={onConnect}
-              className="rounded-md bg-forest px-5 py-3 font-semibold text-cream disabled:opacity-40"
-            >
-              {connecting ? "Connecting…" : "Connect wallet"}
-            </button>
+            <ConnectWalletButton label="Connect wallet" />
           ) : (
             <button
               type="button"

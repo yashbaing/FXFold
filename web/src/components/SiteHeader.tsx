@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
+import { ConnectWalletButton } from "@/components/ConnectWallet";
 
 export function SiteHeader({ compact = false }: { compact?: boolean }) {
   return (
@@ -33,6 +36,7 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
         >
           Arcscan
         </a>
+        <ConnectWalletButton className="rounded-md border border-forest/20 px-3.5 py-2 font-medium text-forest transition hover:bg-forest/5" />
       </nav>
     </header>
   );
