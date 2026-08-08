@@ -50,6 +50,10 @@ export default function Home() {
                 Pitch walkthrough
               </Link>
             </div>
+            <p className="mt-4 max-w-md text-xs leading-relaxed text-muted">
+              Live app: your wallet, your invoice amounts, real Arc settlement.
+              Pitch walkthrough: seeded 8-SME story for demos.
+            </p>
           </div>
         </section>
 

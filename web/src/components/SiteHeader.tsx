@@ -17,7 +17,7 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
           href="/app"
           className="rounded-md bg-forest px-3.5 py-2 font-medium text-cream transition hover:bg-forest-mid"
         >
-          Open app
+          Live app
         </Link>
         <Link
           href="/demo"
