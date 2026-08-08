@@ -29,14 +29,30 @@ function currencyColor(ccy: string): string {
   return "#3A7A62";
 }
 
+function layoutFor(participants: Participant[]): Record<string, { x: number; y: number }> {
+  const out: Record<string, { x: number; y: number }> = { ...LAYOUT };
+  const missing = participants.filter((p) => !out[p.id]);
+  if (!missing.length) return out;
+  const n = missing.length;
+  missing.forEach((p, i) => {
+    const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+    out[p.id] = {
+      x: 50 + Math.cos(angle) * 32,
+      y: 50 + Math.sin(angle) * 28,
+    };
+  });
+  return out;
+}
+
 export function TradeGraph({ participants, obligations, phase, matchedObligationIds }: Props) {
+  const positions = useMemo(() => layoutFor(participants), [participants]);
   const nodes = useMemo(
     () =>
       participants.map((p) => ({
         ...p,
-        ...LAYOUT[p.id],
+        ...(positions[p.id] ?? { x: 50, y: 50 }),
       })),
-    [participants],
+    [participants, positions],
   );
 
   const folding =
@@ -56,8 +72,8 @@ export function TradeGraph({ participants, obligations, phase, matchedObligation
           </marker>
         </defs>
         {obligations.map((o, i) => {
-          const from = LAYOUT[o.debtorId];
-          const to = LAYOUT[o.creditorId];
+          const from = positions[o.debtorId];
+          const to = positions[o.creditorId];
           if (!from || !to) return null;
           const cancelled = folding && (matchedObligationIds?.has(o.id) ?? true);
           const mx = (from.x + to.x) / 2 + ((i % 5) - 2) * 1.2;

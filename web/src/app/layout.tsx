@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Figtree, Outfit } from "next/font/google";
+import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${outfit.variable} ${figtree.variable} h-full`}>
       <body className="atmosphere relative min-h-full flex flex-col font-sans antialiased">
         <div className="noise" aria-hidden />
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

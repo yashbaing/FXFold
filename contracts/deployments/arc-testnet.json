@@ -1,0 +1,13 @@
+{
+  "chainId": 5042002,
+  "rpc": "https://rpc.testnet.arc.io",
+  "deployer": "0x1B4BD3B0FaCb253955cCB617846241E4334Ad129",
+  "ObligationRegistry": "0xfEEB09bc3b20AC96B77E98604227b2Fe6e8f693e",
+  "ClearingRound": "0x8f42A21CaFFAFe13100D1b6EAE0472129159c94C",
+  "StableFXAdapter": "0x900717256f125B8869855E1B8B37D5595aE2102e",
+  "AtomicSettlement": "0x75AC6F76B359A7Ad0D050d1f38D958363db5BA2c",
+  "USDC": "0x3600000000000000000000000000000000000000",
+  "EURC": "0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a",
+  "notes": "AtomicSettlement uses native USDC depositUsdc (Arc contracts cannot transferFrom native USDC). Proven E2E settle: tx 0x9fa3bc868e294429bf85223491580a0e6d8a29bb1975c5a2776e5df7423417d9",
+  "deployedAt": "2026-08-08T06:30:00Z"
+}

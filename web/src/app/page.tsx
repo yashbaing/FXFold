@@ -38,12 +38,17 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
               <Link
-                href="/demo"
+                href="/app"
                 className="rounded-md bg-forest px-7 py-3.5 font-display text-base font-semibold tracking-wide text-cream transition hover:bg-forest-mid"
               >
-                Run the clearing demo
+                Open live app
               </Link>
-              <span className="text-sm text-gold-deep">Net first. FX the rest. Settle once.</span>
+              <Link
+                href="/demo"
+                className="rounded-md border border-forest/20 px-5 py-3.5 text-sm font-medium text-forest transition hover:bg-forest/5"
+              >
+                Pitch walkthrough
+              </Link>
             </div>
           </div>
         </section>

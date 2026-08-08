@@ -79,13 +79,17 @@ contract FXFoldTest is Test {
         vm.prank(bob);
         clearing.approveRound(roundId);
 
-        vm.prank(alice);
-        usdc.approve(address(settlement), 50_000e6);
-        vm.prank(bob);
-        eurc.approve(address(settlement), 40_000e6);
-
         uint256 aliceUsdcBefore = usdc.balanceOf(alice);
         uint256 bobUsdcBefore = usdc.balanceOf(bob);
+
+        // Arc-compatible USDC path: transfer then credit (mock ERC-20 locally)
+        vm.startPrank(alice);
+        usdc.transfer(address(settlement), 50_000e6);
+        settlement.depositUsdc(roundId, 50_000e6);
+        vm.stopPrank();
+
+        vm.prank(bob);
+        eurc.approve(address(settlement), 40_000e6);
 
         settlement.settleRound(roundId);
 

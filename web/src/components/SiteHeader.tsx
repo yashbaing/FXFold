@@ -14,10 +14,16 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
       </Link>
       <nav className="flex items-center gap-3 text-sm">
         <Link
-          href="/demo"
+          href="/app"
           className="rounded-md bg-forest px-3.5 py-2 font-medium text-cream transition hover:bg-forest-mid"
         >
-          Launch demo
+          Open app
+        </Link>
+        <Link
+          href="/demo"
+          className="hidden rounded-md px-3 py-2 text-muted transition hover:text-forest md:inline"
+        >
+          Pitch demo
         </Link>
         <a
           href="https://testnet.arcscan.app"
@@ -25,7 +31,7 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
           rel="noreferrer"
           className="hidden rounded-md px-3 py-2 text-muted transition hover:text-forest md:inline"
         >
-          Arc Testnet
+          Arcscan
         </a>
       </nav>
     </header>

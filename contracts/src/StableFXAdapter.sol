@@ -6,7 +6,11 @@ import {IERC20} from "./interfaces/IERC20.sol";
 /// @title StableFXAdapter
 /// @notice External FX execution layer for FXFold residual demand.
 /// @dev Demo mode simulates RFQ fills. Production would call Circle StableFX / FxEscrow.
+///      On Arc, native USDC cannot be pulled via transferFrom from a contract caller —
+///      USDC sell legs must be pushed with `transfer` before `executeRfq`.
 contract StableFXAdapter {
+    address public constant ARC_USDC = 0x3600000000000000000000000000000000000000;
+
     address public immutable fxEscrow; // Arc Testnet: 0xd68256f4D69C6BbEcB873D8588AE0Dc6B8E22E10
     bool public demoMode;
     address public owner;
@@ -31,6 +35,7 @@ contract StableFXAdapter {
     error NotOwner();
     error BadAmount();
     error TransferFailed();
+    error InsufficientUsdcPush();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -42,6 +47,8 @@ contract StableFXAdapter {
         fxEscrow = fxEscrow_;
         demoMode = demoMode_;
     }
+
+    receive() external payable {}
 
     function setDemoMode(bool enabled) external onlyOwner {
         demoMode = enabled;
@@ -59,21 +66,26 @@ contract StableFXAdapter {
         emit RfqQuoted(sellToken, buyToken, sellAmount, buyAmount, rateBps, demoMode);
     }
 
-    /// @notice Execute residual FX. In demo mode, pulls sell token and pays buy token from this contract inventory.
+    /// @notice Execute residual FX. In demo mode, takes sell token and pays buy token from inventory.
+    /// @dev For Arc native USDC, caller must `transfer` sellAmount to this contract first.
+    ///      For other tokens (EURC / mocks), pulls via `transferFrom`.
     function executeRfq(address sellToken, address buyToken, uint256 sellAmount, uint256 buyAmount)
         external
         returns (bool)
     {
         if (sellAmount == 0 || buyAmount == 0) revert BadAmount();
 
-        if (!IERC20(sellToken).transferFrom(msg.sender, address(this), sellAmount)) revert TransferFailed();
+        if (sellToken == ARC_USDC) {
+            // Push path — transferFrom from contracts is broken for Arc native USDC.
+            // Caller transferred USDC already; nothing to pull.
+            if (IERC20(sellToken).balanceOf(address(this)) < sellAmount) revert InsufficientUsdcPush();
+        } else if (!IERC20(sellToken).transferFrom(msg.sender, address(this), sellAmount)) {
+            revert TransferFailed();
+        }
 
         if (demoMode) {
-            // Pay out from adapter inventory (pre-funded for demos)
             if (!IERC20(buyToken).transfer(msg.sender, buyAmount)) revert TransferFailed();
         } else {
-            // Production path: integrate Circle StableFX escrow settlement.
-            // For hackathon safety we keep the interface stable and revert if live mode lacks wiring.
             revert("StableFX live path: wire FxEscrow RFQ settlement");
         }
 
@@ -81,7 +93,9 @@ contract StableFXAdapter {
         return true;
     }
 
+    /// @notice Fund adapter inventory. For USDC on Arc, transfer tokens directly instead.
     function fund(address token, uint256 amount) external {
+        if (token == ARC_USDC) revert("transfer USDC directly to this contract");
         if (!IERC20(token).transferFrom(msg.sender, address(this), amount)) revert TransferFailed();
     }
 
